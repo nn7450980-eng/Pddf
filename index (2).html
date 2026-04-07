@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Chat AI — Smart Assistant</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 16px; }
+  .container { max-width: 620px; margin: 0 auto; }
+  h1 { text-align: center; color: white; padding: 20px 0 4px; font-size: 1.6rem; }
+  .subtitle { text-align: center; color: rgba(255,255,255,0.85); margin-bottom: 20px; font-size: 0.9rem; }
+
+  /* PAYMENT GATE */
+  #paymentGate { background: white; border-radius: 20px; padding: 30px 24px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+  .lock-icon { font-size: 3rem; margin-bottom: 10px; }
+  #paymentGate h2 { color: #1a1a2e; font-size: 1.4rem; margin-bottom: 8px; }
+  #paymentGate > p { color: #666; margin-bottom: 16px; font-size: 0.95rem; }
+  .price-badge { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 12px 32px; border-radius: 50px; font-size: 1.6rem; font-weight: bold; display: inline-block; margin-bottom: 8px; box-shadow: 0 4px 15px rgba(102,126,234,0.4); }
+  .price-sub { color: #999; font-size: 0.8rem; margin-bottom: 20px; }
+
+  /* DEMO SECTION */
+  .demo-section { background: #f8f9ff; border-radius: 14px; padding: 16px; margin: 16px 0; text-align: left; }
+  .demo-section h3 { color: #667eea; font-size: 0.9rem; margin-bottom: 12px; text-align: center; }
+  .demo-card { background: white; border-radius: 10px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .demo-card:last-child { margin-bottom: 0; border-left-color: #764ba2; }
+  .demo-q { font-size: 0.8rem; color: #667eea; font-weight: bold; margin-bottom: 6px; }
+  .demo-a { font-size: 0.82rem; color: #444; line-height: 1.5; }
+  .demo-label { display: inline-block; background: #667eea; color: white; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; }
+  .demo-label.purple { background: #764ba2; }
+
+  /* UPI BOX */
+  .upi-box { background: linear-gradient(135deg, #f8f9ff, #ede7f6); border: 2px dashed #667eea; border-radius: 14px; padding: 18px; margin: 16px 0; }
+  .upi-box p { color: #333; font-weight: bold; font-size: 0.95rem; margin-bottom: 6px; }
+  .upi-id { font-size: 1.2rem; color: #667eea; font-weight: bold; letter-spacing: 1px; margin: 8px 0; background: white; padding: 8px 16px; border-radius: 8px; display: inline-block; word-break: break-all; }
+  .copy-btn { background: #667eea; color: white; border: none; padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; cursor: pointer; margin-top: 6px; }
+  .copy-btn:active { background: #764ba2; }
+  input[type="text"] { width: 100%; padding: 13px 16px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 0.95rem; margin: 8px 0; outline: none; transition: border 0.2s; }
+  input[type="text"]:focus { border-color: #667eea; }
+  .btn { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; padding: 14px 28px; border-radius: 50px; font-size: 1rem; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; box-shadow: 0 4px 15px rgba(102,126,234,0.35); transition: opacity 0.2s; }
+  .btn:hover { opacity: 0.92; }
+  .features { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 16px 0 0; }
+  .feature-tag { background: #f0f0ff; color: #667eea; font-size: 0.75rem; padding: 5px 12px; border-radius: 20px; border: 1px solid #667eea22; }
+
+  /* MAIN APP */
+  #mainApp { display: none; }
+  .card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 14px; }
+  .upload-area { text-align: center; border: 2px dashed #667eea; border-radius: 14px; padding: 24px 16px; background: #f8f9ff; cursor: pointer; transition: background 0.2s; }
+  .upload-area:hover { background: #eef0ff; }
+  .upload-area p { color: #666; margin-bottom: 14px; font-size: 0.9rem; }
+  .upload-area input { display: none; }
+  .upload-label { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 12px 28px; border-radius: 50px; cursor: pointer; font-weight: bold; display: inline-block; }
+  #pdfStatus { margin-top: 12px; font-size: 0.9rem; color: #34a853; font-weight: bold; min-height: 20px; }
+
+  /* CHAT */
+  .chat-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .chat-header span { font-size: 1.5rem; }
+  .chat-header div h3 { font-size: 1rem; color: #1a1a2e; }
+  .chat-header div p { font-size: 0.78rem; color: #999; }
+  .online-dot { width: 8px; height: 8px; background: #34a853; border-radius: 50%; display: inline-block; margin-left: 6px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #messages { height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 0; scroll-behavior: smooth; }
+  .msg { max-width: 88%; padding: 11px 15px; border-radius: 16px; font-size: 0.88rem; line-height: 1.55; word-break: break-word; }
+  .msg.user { background: linear-gradient(135deg, #667eea, #764ba2); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.ai { background: #f1f3f4; color: #222; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.system { background: #fff8e1; color: #856404; align-self: center; font-size: 0.78rem; text-align: center; padding: 7px 14px; border-radius: 20px; max-width: 95%; }
+  .msg.ai strong { color: #667eea; display: block; margin-bottom: 3px; font-size: 0.82rem; }
+  .loading-dots { display: none; align-self: flex-start; background: #f1f3f4; padding: 11px 18px; border-radius: 16px; border-bottom-left-radius: 4px; }
+  .loading-dots span { display: inline-block; width: 7px; height: 7px; background: #aaa; border-radius: 50%; margin: 0 2px; animation: bounce 1s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+  .chat-input { display: flex; gap: 8px; margin-top: 12px; }
+  .chat-input input { flex: 1; padding: 11px 16px; border: 2px solid #e0e0e0; border-radius: 50px; font-size: 0.9rem; outline: none; transition: border 0.2s; }
+  .chat-input input:focus { border-color: #667eea; }
+  .chat-input button { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; width: 46px; height: 46px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; flex-shrink: 0; transition: opacity 0.2s; }
+  .chat-input button:hover { opacity: 0.88; }
+
+  /* QUICK QUESTIONS */
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .quick-btn { background: #f0f0ff; color: #667eea; border: 1px solid #667eea33; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; }
+  .quick-btn:hover { background: #667eea; color: white; }
+
+  /* API KEY NOTICE */
+  #apiNotice { background: #fff3cd; border: 1px solid #ffc107; border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 0.8rem; color: #856404; display: none; }
+
+  /* SCROLLBAR */
+  #messages::-webkit-scrollbar { width: 4px; }
+  #messages::-webkit-scrollbar-track { background: transparent; }
+  #messages::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+  /* API KEY MODAL */
+  #apiKeyModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px; }
+  #apiKeyModal.open { display:flex; }
+  .modal-box { background:white; border-radius:20px; padding:28px 24px; max-width:420px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,0.25); text-align:center; }
+  .modal-box h3 { color:#1a1a2e; font-size:1.2rem; margin-bottom:8px; }
+  .modal-box p { color:#666; font-size:0.85rem; margin-bottom:16px; line-height:1.5; }
+  .modal-box input { width:100%; padding:12px 16px; border:2px solid #e0e0e0; border-radius:10px; font-size:0.9rem; outline:none; margin-bottom:10px; font-family:monospace; }
+  .modal-box input:focus { border-color:#667eea; }
+  .modal-save-btn { background:linear-gradient(135deg,#667eea,#764ba2); color:white; border:none; padding:12px 28px; border-radius:50px; font-size:0.95rem; font-weight:bold; cursor:pointer; width:100%; margin-bottom:8px; }
+  .modal-cancel-btn { background:none; border:none; color:#999; font-size:0.85rem; cursor:pointer; text-decoration:underline; }
+  .api-key-bar { display:flex; align-items:center; gap:8px; background:#f0f0ff; border-radius:10px; padding:8px 14px; margin-bottom:10px; cursor:pointer; border:1px solid #667eea33; }
+  .api-key-bar span { flex:1; font-size:0.8rem; color:#667eea; font-weight:500; }
+  .api-key-bar button { background:#667eea; color:white; border:none; padding:4px 12px; border-radius:20px; font-size:0.75rem; cursor:pointer; white-space:nowrap; }
+  .key-status-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .key-status-dot.set { background:#34a853; }
+  .key-status-dot.unset { background:#e53935; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🤖 PDF Chat AI</h1>
+  <p class="subtitle">Koi bhi PDF upload karo — AI sab kuch explain karega!</p>
+
+  <!-- PAYMENT GATE -->
+  <div id="paymentGate">
+    <div class="lock-icon">🔐</div>
+    <h2>Premium AI Access Lo</h2>
+    <p>PDF upload karo, koi bhi sawaal poocho — AI detail mein samjhayega</p>
+    <div class="price-badge">₹999</div>
+    <p class="price-sub">Lifetime Access • Unlimited PDFs • 24/7 Available</p>
+
+    <!-- DEMO CARDS -->
+    <div class="demo-section">
+      <h3>👀 Dekho AI Kaise Jawab Deta Hai — 2 Live Examples</h3>
+
+      <div class="demo-card">
+        <span class="demo-label">📄 Demo 1 — Legal Document</span>
+        <div class="demo-q">❓ "Is contract mein rent kitna hai aur kab badhega?"</div>
+        <div class="demo-a">💡 <b>AI ka Jawab:</b><br>
+        ✅ <b>Current Rent:</b> ₹15,000 per month hai, jo har mahine ki 5 tarikh ko dena hoga.<br>
+        📈 <b>Increment:</b> Har 11 mahine baad 10% badhega — yani November 2025 se ₹16,500 ho jayega.<br>
+        ⚠️ <b>Late Fee:</b> Agar 5 din late hua to ₹500 penalty lagegi.<br>
+        <i style="color:#999;font-size:0.75rem">— Ye sab contract ke Page 3, Clause 4.2 mein likha hai</i></div>
+      </div>
+
+      <div class="demo-card">
+        <span class="demo-label purple">📊 Demo 2 — Business Report</span>
+        <div class="demo-q">❓ "Company ka profit kitna tha aur kya problem thi?"</div>
+        <div class="demo-a">💡 <b>AI ka Jawab:</b><br>
+        ✅ <b>Total Profit:</b> Q3 mein ₹42 lakh tha, jo pichle saal se 18% zyada hai.<br>
+        📉 <b>Main Problem:</b> Raw material cost 25% badh gayi — isse margin kam hua.<br>
+        🎯 <b>Solution Report Mein:</b> Company ne 3 naye suppliers se deal ki bat ki hai.<br>
+        <i style="color:#999;font-size:0.75rem">— Source: Annual Report Page 7-8</i></div>
+      </div>
+    </div>
+
+    <!-- UPI PAYMENT BOX -->
+    <div class="upi-box">
+      <p>👇 UPI se Pay Karo</p>
+      <div class="upi-id" id="upiIdText">9277148543@nyes</div><br>
+      <button class="copy-btn" onclick="copyUPI()">📋 UPI ID Copy Karo</button>
+      <p style="font-size:0.8rem;color:#777;margin-top:10px">
+        Payment ke baad screenshot WhatsApp karo:<br>
+        <b>📱 +91-6393389492</b>
+      </p>
+    </div>
+
+    <p style="font-size:0.85rem;color:#666;margin-bottom:6px">Transaction ID / UTR Number daalo 👇</p>
+    <input type="text" id="txnInput" placeholder="e.g. 407123456789" maxlength="50">
+    <button class="btn" onclick="verifyPayment()">✅ Verify &amp; Unlock Karo</button>
+
+    <div class="features">
+      <span class="feature-tag">✅ Unlimited PDF</span>
+      <span class="feature-tag">✅ Hindi + English</span>
+      <span class="feature-tag">✅ Lifetime Access</span>
+      <span class="feature-tag">✅ Instant Unlock</span>
+    </div>
+  </div>
+
+  <!-- API KEY MODAL -->
+<div id="apiKeyModal">
+  <div class="modal-box">
+    <div style="font-size:2rem;margin-bottom:8px">🔑</div>
+    <h3>Groq API Key Enter Karo</h3>
+    <p>Apni FREE Groq API key yahan daalo.<br>
+       Key save hogi — baar baar daalne ki zarurat nahi!<br>
+       <a href="https://console.groq.com" target="_blank" style="color:#667eea">console.groq.com</a> pe FREE milti hai</p>
+    <input type="text" id="apiKeyInput" placeholder="gsk_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+    <button class="modal-save-btn" onclick="saveApiKey()">💾 Save Karo &amp; Start Karo</button><br>
+    <button class="modal-cancel-btn" onclick="closeApiModal()">Cancel</button>
+  </div>
+</div>
+  <div id="mainApp">
+
+  <!-- API KEY STATUS BAR -->
+    <div class="api-key-bar" onclick="openApiModal()">
+      <div class="key-status-dot unset" id="keyDot"></div>
+      <span id="keyBarText">⚠️ API Key set nahi hai — tap karke add karo</span>
+      <button>🔑 Change</button>
+    </div>
+
+    <div class="card"> onclick="document.getElementById('pdfFile').click()">
+        <p>📂 Apna PDF yahan upload karo<br>
+           <span style="font-size:0.8rem;color:#aaa">Contract, Report, Book, Resume — koi bhi!</span>
+        </p>
+        <label class="upload-label" onclick="event.stopPropagation()">📎 PDF Choose Karo</label>
+        <input type="file" id="pdfFile" accept=".pdf" onchange="loadPDF(this)">
+        <div id="pdfStatus"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chat-header">
+        <span>🤖</span>
+        <div>
+          <h3>PDF AI Assistant <span class="online-dot"></span></h3>
+          <p>Koi bhi sawaal poocho — detail mein samjhaunga</p>
+        </div>
+      </div>
+
+      <div id="messages">
+        <div class="msg system">👋 PDF upload karo — phir koi bhi sawaal poocho!</div>
+      </div>
+      <div class="loading-dots" id="loadingDots">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div id="apiNotice">⚠️ API Key set nahi hai! <code>index.html</code> mein <b>GROQ_API_KEY</b> update karo.</div>
+
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="quickAsk('Is document ka summary do')">📋 Summary</button>
+        <button class="quick-btn" onclick="quickAsk('Main points kya hain?')">🎯 Main Points</button>
+        <button class="quick-btn" onclick="quickAsk('Important dates ya numbers batao')">📅 Dates/Numbers</button>
+        <button class="quick-btn" onclick="quickAsk('Koi risk ya warning hai?')">⚠️ Risks</button>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" id="userInput" placeholder="Kuch bhi poocho is PDF ke baare mein..."
+               onkeypress="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()" title="Send">➤</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // PDF.js worker
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // ============================================================
+  // 🔑 GROQ API KEY — Website pe hi set hoti hai (localStorage)
+  // ============================================================
+  let GROQ_API_KEY = '';
+
+  function loadSavedKey() {
+    try {
+      const saved = localStorage.getItem('groq_api_key');
+      if (saved) {
+        GROQ_API_KEY = saved;
+        updateKeyBar(true);
+      } else {
+        updateKeyBar(false);
+      }
+    } catch(e) {}
+  }
+
+  function updateKeyBar(isSet) {
+    const dot = document.getElementById('keyDot');
+    const text = document.getElementById('keyBarText');
+    if (isSet) {
+      dot.className = 'key-status-dot set';
+      text.textContent = '✅ API Key set hai — change karne ke liye tap karo';
+    } else {
+      dot.className = 'key-status-dot unset';
+      text.textContent = '⚠️ API Key set nahi hai — tap karke add karo';
+    }
+  }
+
+  function openApiModal() {
+    document.getElementById('apiKeyModal').classList.add('open');
+    const saved = GROQ_API_KEY || '';
+    document.getElementById('apiKeyInput').value = saved;
+    document.getElementById('apiKeyInput').focus();
+  }
+
+  function closeApiModal() {
+    document.getElementById('apiKeyModal').classList.remove('open');
+  }
+
+  function saveApiKey() {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    if (!key || !key.startsWith('gsk_')) {
+      alert('⚠️ Valid Groq API key daalo! Key "gsk_" se shuru hoti hai.\n\nconsole.groq.com pe FREE milti hai.');
+      return;
+    }
+    GROQ_API_KEY = key;
+    try { localStorage.setItem('groq_api_key', key); } catch(e) {}
+    updateKeyBar(true);
+    closeApiModal();
+    addMessage('system', '✅ API Key save ho gayi! Ab PDF upload karo aur sawaal poocho 🎉');
+  }
+
+  // Close modal on background click
+  document.getElementById('apiKeyModal').addEventListener('click', function(e) {
+    if (e.target === this) closeApiModal();
+  });
+
+  // Valid transaction codes (apne confirmed UTR/codes yahan add karo)
+  const VALID_CODES = ['DEMO123'];
+
+  let pdfText = '';
+  let pdfName = '';
+
+  /* ── UPI Copy ───────────────────────────────────────────── */
+  function copyUPI() {
+    const upi = document.getElementById('upiIdText').textContent.trim();
+    navigator.clipboard.writeText(upi).then(() => {
+      alert('✅ UPI ID copy ho gaya: ' + upi);
+    }).catch(() => {
+      // Fallback for older browsers
+      const el = document.createElement('textarea');
+      el.value = upi;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      alert('✅ UPI ID copy ho gaya: ' + upi);
+    });
+  }
+
+  /* ── Payment Verification ───────────────────────────────── */
+  function verifyPayment() {
+    const txn = document.getElementById('txnInput').value.trim();
+    if (!txn) {
+      alert('⚠️ Pehle Transaction ID / UTR Number daalo!');
+      return;
+    }
+
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem('validTxns') || '[]'); } catch(e) {}
+
+    if ([...VALID_CODES, ...saved].includes(txn)) {
+      try { localStorage.setItem('pdf_unlocked', txn); } catch(e) {}
+      unlockApp();
+    } else {
+      alert(
+        '❌ Transaction ID match nahi hua!\n\n' +
+        'Screenshot bhejo WhatsApp pe:\n📱 +91-6393389492\n\n' +
+        'Hum verify karke manually unlock karenge. 🙏'
+      );
+    }
+  }
+
+  function unlockApp() {
+    document.getElementById('paymentGate').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    loadSavedKey();
+    // Show API key modal if key not set
+    if (!GROQ_API_KEY) {
+      setTimeout(openApiModal, 400);
+    }
+  }
+
+  /* ── Auto-unlock if already paid ───────────────────────── */
+  window.addEventListener('load', function () {
+    try {
+      if (localStorage.getItem('pdf_unlocked')) unlockApp();
+    } catch(e) {}
+  });
+
+  /* ── PDF Loading ────────────────────────────────────────── */
+  async function loadPDF(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    // Reset
+    pdfText = '';
+    pdfName = file.name;
+
+    const statusEl = document.getElementById('pdfStatus');
+    statusEl.style.color = '#667eea';
+    statusEl.textContent = '⏳ PDF load ho raha hai...';
+
+    const reader = new FileReader();
+    reader.onload = async function (e) {
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: e.target.result }).promise;
+        const totalPages = pdf.numPages;
+        const pagesToRead = Math.min(totalPages, 30);
+
+        for (let i = 1; i <= pagesToRead; i++) {
+          statusEl.textContent = `⏳ Page ${i}/${pagesToRead} read ho raha hai...`;
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          pdfText += content.items.map(s => s.str).join(' ') + '\n';
+        }
+
+        statusEl.style.color = '#34a853';
+        statusEl.textContent = `✅ "${file.name}" ready! (${totalPages} pages)`;
+        addMessage('system', `📄 "${file.name}" successfully upload ho gaya! Ab neeche koi bhi sawaal poocho 👇`);
+      } catch (err) {
+        statusEl.style.color = '#e53935';
+        statusEl.textContent = '❌ PDF read nahi hua. Dobara try karo ya doosra file use karo.';
+        console.error('PDF error:', err);
+      }
+    };
+    reader.onerror = function () {
+      statusEl.style.color = '#e53935';
+      statusEl.textContent = '❌ File read error. Dobara try karo.';
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  /* ── Add Message ────────────────────────────────────────── */
+  function addMessage(type, text) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + type;
+
+    if (type === 'ai') {
+      div.innerHTML = '<strong>🤖 AI Assistant</strong>' + 
+        text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+            .replace(/\n/g, '<br>');
+    } else if (type === 'user') {
+      div.textContent = text;
+    } else {
+      div.textContent = text;
+    }
+
+    const msgs = document.getElementById('messages');
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  /* ── Quick Ask ──────────────────────────────────────────── */
+  function quickAsk(q) {
+    document.getElementById('userInput').value = q;
+    sendMessage();
+  }
+
+  /* ── Send Message ───────────────────────────────────────── */
+  async function sendMessage() {
+    const input = document.getElementById('userInput');
+    const question = input.value.trim();
+    if (!question) return;
+
+    if (!pdfText) {
+      addMessage('system', '⚠️ Pehle ek PDF upload karo, phir sawaal poocho!');
+      return;
+    }
+
+    if (!GROQ_API_KEY) {
+      addMessage('system', '⚠️ Pehle API Key set karo! Upar wale 🔑 button pe tap karo.');
+      openApiModal();
+      return;
+    }
+
+    addMessage('user', question);
+    input.value = '';
+
+    const loadingEl = document.getElementById('loadingDots');
+    loadingEl.style.display = 'flex';
+
+    // Use up to 7000 chars of PDF text as context
+    const contextText = pdfText.slice(0, 7000);
+
+    const systemPrompt = `Tu ek expert AI assistant hai jo PDF documents ko deeply analyze karke simple aur detailed jawab deta hai.
+
+PDF Document ka naam: "${pdfName}"
+
+PDF ka content:
+${contextText}
+
+Jawab dene ke rules:
+1. Hinglish mein jawab de (Hindi + English mix) — simple aur clear
+2. Har jawab mein EMOJIS use karo — reading easy hoti hai
+3. Important numbers, dates, amounts ko BOLD karo (** se)
+4. Points mein likho jahan zaruri ho
+5. Agar koi specific number/date hai to clearly mention karo
+6. Agar PDF mein information nahi hai to honestly bolo "Is PDF mein ye information nahi mili"
+7. Jawab ke end mein ek helpful tip ya related suggestion do
+8. Detailed rakho lekin unnecessary baat mat karo`;
+
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + GROQ_API_KEY
+        },
+        body: JSON.stringify({
+          model: 'llama3-70b-8192',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: question }
+          ],
+          max_tokens: 900,
+          temperature: 0.4
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error?.message || 'API error: ' + res.status);
+      }
+
+      const data = await res.json();
+      const reply = data.choices?.[0]?.message?.content || 'Koi jawab nahi mila. Dobara try karo.';
+
+      loadingEl.style.display = 'none';
+      addMessage('ai', reply);
+
+    } catch (err) {
+      loadingEl.style.display = 'none';
+      const errMsg = err.message.includes('API key')
+        ? '❌ Invalid API Key! Groq API key check karo.'
+        : '❌ Error aaya: ' + err.message + '\nInternet check karo ya thodi der baad try karo.';
+      addMessage('ai', errMsg);
+      console.error('Groq API error:', err);
+    }
+  }
+</script>
+</body>
+</html>
